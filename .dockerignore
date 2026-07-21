@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.git
+.env
+*.log
+*.pcap
+docs
+tests
+sip
+config
+data
+grafana-data
+prometheus-data

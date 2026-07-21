@@ -1,0 +1,14 @@
+<configuration name="switch.conf" description="Gateway core limits">
+  <settings>
+    <param name="colorize-console" value="false"/>
+    <param name="loglevel" value="notice"/>
+    <param name="max-sessions" value="200"/>
+    <param name="sessions-per-second" value="20"/>
+    <param name="rtp-start-port" value="$${rtp_start_port}"/>
+    <param name="rtp-end-port" value="$${rtp_end_port}"/>
+    <param name="min-idle-cpu" value="5"/>
+    <param name="enable-early-hangup" value="true"/>
+    <param name="rtp-retain-crypto-keys" value="false"/>
+    <param name="core-db-name" value="/var/lib/freeswitch/db/core.db"/>
+  </settings>
+</configuration>

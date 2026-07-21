@@ -1,0 +1,4 @@
+<include>
+  <!-- This gateway does not accept SIP REGISTER. Peer authentication belongs
+       on the Sofia profile/gateway and upstream firewall. -->
+</include>

@@ -1,0 +1,13 @@
+<configuration name="logfile.conf" description="Mock PBX rotating log">
+  <settings><param name="rotate-on-hup" value="true"/></settings>
+  <profiles>
+    <profile name="mock-pbx">
+      <settings>
+        <param name="logfile" value="/var/log/freeswitch/freeswitch.log"/>
+        <param name="rollover" value="5242880"/>
+        <param name="maximum-rotate" value="2"/>
+      </settings>
+      <mappings><map name="all" value="notice,warning,err,crit,alert"/></mappings>
+    </profile>
+  </profiles>
+</configuration>

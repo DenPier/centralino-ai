@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE scenario SYSTEM "sipp.dtd">
+<scenario name="PBX endpoint rings until caller cancels">
+  <recv request="INVITE" start_txn="invite" crlf="true"/>
+  <send><![CDATA[
+    SIP/2.0 100 Trying
+    [last_Via:]
+    [last_From:]
+    [last_To:]
+    [last_Call-ID:]
+    [last_CSeq:]
+    Content-Length: 0
+
+  ]]></send>
+  <send><![CDATA[
+    SIP/2.0 180 Ringing
+    [last_Via:]
+    [last_From:]
+    [last_To:];tag=timeout-[pid]
+    [last_Call-ID:]
+    [last_CSeq:]
+    Contact: <sip:203@[local_ip]:[local_port];transport=[transport]>
+    Content-Length: 0
+
+  ]]></send>
+
+  <recv request="CANCEL" timeout="45000" crlf="true"/>
+  <send><![CDATA[
+    SIP/2.0 200 OK
+    [last_Via:]
+    [last_From:]
+    [last_To:]
+    [last_Call-ID:]
+    [last_CSeq:]
+    Content-Length: 0
+
+  ]]></send>
+  <send retrans="500"><![CDATA[
+    SIP/2.0 487 Request Terminated
+    [last_Via:]
+    [last_From:]
+    [last_To:]
+    [last_Call-ID:]
+    CSeq: 1 INVITE
+    Content-Length: 0
+
+  ]]></send>
+  <recv request="ACK" optional="true" timeout="5000" crlf="true"/>
+</scenario>

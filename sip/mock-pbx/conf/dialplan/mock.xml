@@ -1,0 +1,95 @@
+<include>
+  <context name="mock-pbx">
+    <extension name="media-guardrails" continue="true">
+      <condition field="destination_number" expression="^.*$">
+        <!-- FreeSWITCH media_*_timeout channel variables are milliseconds. -->
+        <action application="set" data="media_timeout=120000"/>
+        <action application="set" data="media_hold_timeout=300000"/>
+      </condition>
+    </extension>
+
+    <extension name="201-answers">
+      <condition field="destination_number" expression="^(?:880)?201$">
+        <action application="ring_ready"/>
+        <action application="sleep" data="300"/>
+        <action application="answer"/>
+        <action application="echo"/>
+      </condition>
+    </extension>
+
+    <extension name="202-busy">
+      <condition field="destination_number" expression="^(?:880)?202$">
+        <action application="respond" data="486 Busy Here"/>
+      </condition>
+    </extension>
+
+    <extension name="203-no-answer">
+      <condition field="destination_number" expression="^(?:880)?203$">
+        <action application="ring_ready"/>
+        <action application="sleep" data="$${mock_no_answer_ms}"/>
+        <action application="hangup" data="NO_ANSWER"/>
+      </condition>
+    </extension>
+
+    <extension name="204-rejected">
+      <condition field="destination_number" expression="^(?:880)?204$">
+        <action application="respond" data="603 Decline"/>
+      </condition>
+    </extension>
+
+    <extension name="205-delayed-answer">
+      <condition field="destination_number" expression="^(?:880)?205$">
+        <action application="ring_ready"/>
+        <action application="sleep" data="$${mock_delay_ms}"/>
+        <action application="answer"/>
+        <action application="echo"/>
+      </condition>
+    </extension>
+
+    <extension name="600-administration-queue">
+      <condition field="destination_number" expression="^(?:880)?600$">
+        <action application="ring_ready"/>
+        <action application="sleep" data="1000"/>
+        <action application="answer"/>
+        <action application="echo"/>
+      </condition>
+    </extension>
+
+    <extension name="700-sales-queue">
+      <condition field="destination_number" expression="^(?:880)?700$">
+        <action application="ring_ready"/>
+        <action application="sleep" data="1000"/>
+        <action application="answer"/>
+        <action application="echo"/>
+      </condition>
+    </extension>
+
+    <extension name="900-general-operator">
+      <condition field="destination_number" expression="^(?:880)?900$">
+        <action application="ring_ready"/>
+        <action application="answer"/>
+        <action application="echo"/>
+      </condition>
+    </extension>
+
+    <extension name="999-voicemail">
+      <condition field="destination_number" expression="^(?:880)?999$">
+        <action application="answer"/>
+        <action application="playback" data="tone_stream://%(250,0,1000)"/>
+        <action application="echo"/>
+      </condition>
+    </extension>
+
+    <extension name="503-unavailable">
+      <condition field="destination_number" expression="^(?:880)?503$">
+        <action application="respond" data="503 Service Unavailable"/>
+      </condition>
+    </extension>
+
+    <extension name="unknown">
+      <condition field="destination_number" expression="^.*$">
+        <action application="respond" data="404 Not Found"/>
+      </condition>
+    </extension>
+  </context>
+</include>

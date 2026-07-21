@@ -1,0 +1,6 @@
+<configuration name="console.conf" description="Mock console log">
+  <mappings>
+    <map name="all" value="notice,warning,err,crit,alert"/>
+  </mappings>
+  <settings><param name="colorize" value="false"/></settings>
+</configuration>

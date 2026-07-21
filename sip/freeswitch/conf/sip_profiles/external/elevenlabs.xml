@@ -1,0 +1,16 @@
+<gateway name="elevenlabs">
+  <param name="proxy" value="$${elevenlabs_sip_host}:$${elevenlabs_sip_port}"/>
+  <param name="realm" value="$${elevenlabs_sip_host}"/>
+  <param name="username" value="$${elevenlabs_sip_username}"/>
+  <param name="password" value="$${elevenlabs_sip_password}"/>
+  <param name="register" value="$${elevenlabs_sip_register}"/>
+  <param name="register-transport" value="$${elevenlabs_sip_transport}"/>
+  <param name="contact-params" value="transport=$${elevenlabs_sip_transport}"/>
+  <param name="retry-seconds" value="30"/>
+  <param name="ping" value="$${elevenlabs_sip_ping_seconds}"/>
+  <param name="ping-max" value="3"/>
+  <variables>
+    <variable name="absolute_codec_string" value="PCMA,PCMU" direction="outbound"/>
+    <variable name="rtp_secure_media" value="$${elevenlabs_srtp_mode}" direction="outbound"/>
+  </variables>
+</gateway>

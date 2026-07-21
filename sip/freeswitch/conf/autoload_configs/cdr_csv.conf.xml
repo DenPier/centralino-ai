@@ -1,0 +1,11 @@
+<configuration name="cdr_csv.conf" description="Local diagnostic CDRs">
+  <settings>
+    <param name="default-template" value="gateway"/>
+    <param name="rotate-on-hup" value="true"/>
+    <param name="legs" value="a"/>
+  </settings>
+  <templates>
+    <!-- Deliberately excludes SIP credentials and route tokens. -->
+    <template name="gateway">"${uuid}","${sip_call_id}","${caller_id_number}","${destination_number}","${tenant_id}","${correlation_id}","${start_stamp}","${answer_stamp}","${end_stamp}","${hangup_cause}"</template>
+  </templates>
+</configuration>

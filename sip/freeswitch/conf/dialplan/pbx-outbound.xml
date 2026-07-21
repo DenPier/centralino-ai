@@ -1,0 +1,33 @@
+<include>
+  <!-- Private control-plane transfer context. No Sofia profile routes inbound
+       SIP requests here: only the authenticated ESL controller selects it
+       after setting both bounded channel variables below. The authorization
+       marker is consumed before any bridge attempt, making re-entry fail
+       closed. -->
+  <context name="pbx-outbound">
+    <extension name="authorized-control-plane-transfer">
+      <condition field="${voice_gateway_transfer_authorized}" expression="^control-plane$"/>
+      <condition field="${voice_gateway_transfer_gateway}" expression="^([A-Za-z0-9_.-]{1,64})$"/>
+      <condition field="destination_number" expression="^([+0-9*#]{1,64})$">
+        <action application="unset" data="voice_gateway_transfer_authorized"/>
+        <action application="set" data="sip_copy_custom_headers=false"/>
+        <action application="set" data="originate_timeout=$${pbx_answer_timeout}"/>
+        <action application="set" data="bridge_answer_timeout=$${pbx_answer_timeout}"/>
+        <action application="set" data="hangup_after_bridge=true"/>
+        <action application="set" data="continue_on_fail=false"/>
+        <action application="bridge" data="sofia/gateway/${voice_gateway_transfer_gateway}/$1"/>
+        <action application="unset" data="voice_gateway_transfer_gateway"/>
+        <action application="hangup" data="${bridge_hangup_cause}"/>
+      </condition>
+    </extension>
+
+    <extension name="reject-unauthorized-control-plane-transfer">
+      <condition field="destination_number" expression="^.*$">
+        <action application="unset" data="voice_gateway_transfer_authorized"/>
+        <action application="unset" data="voice_gateway_transfer_gateway"/>
+        <action application="log" data="WARNING rejected unauthorized entry into private PBX transfer context"/>
+        <action application="hangup" data="CALL_REJECTED"/>
+      </condition>
+    </extension>
+  </context>
+</include>

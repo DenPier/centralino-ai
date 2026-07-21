@@ -1,0 +1,21 @@
+<configuration name="acl.conf" description="Explicit SIP and ESL source networks">
+  <network-lists>
+    <list name="trusted-sip-sources" default="deny">
+      <node type="allow" cidr="127.0.0.0/8"/>
+      <!-- Private ranges make the local Docker lab usable. Narrow these in
+           production to the actual carrier, ElevenLabs and PBX addresses. -->
+      <node type="allow" cidr="10.0.0.0/8"/>
+      <node type="allow" cidr="172.16.0.0/12"/>
+      <node type="allow" cidr="192.168.0.0/16"/>
+      <node type="allow" cidr="$${carrier_sip_cidr}"/>
+      <node type="allow" cidr="$${elevenlabs_sip_cidr}"/>
+    </list>
+
+    <list name="esl-control-plane" default="deny">
+      <node type="allow" cidr="127.0.0.0/8"/>
+      <node type="allow" cidr="10.0.0.0/8"/>
+      <node type="allow" cidr="172.16.0.0/12"/>
+      <node type="allow" cidr="192.168.0.0/16"/>
+    </list>
+  </network-lists>
+</configuration>

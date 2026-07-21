@@ -1,0 +1,17 @@
+<gateway name="pbx">
+  <param name="proxy" value="$${pbx_sip_host}:$${pbx_sip_port}"/>
+  <param name="realm" value="$${pbx_sip_host}"/>
+  <param name="username" value="$${pbx_sip_username}"/>
+  <param name="password" value="$${pbx_sip_password}"/>
+  <param name="register" value="$${pbx_sip_register}"/>
+  <param name="register-transport" value="$${pbx_sip_transport}"/>
+  <param name="contact-params" value="transport=$${pbx_sip_transport}"/>
+  <param name="retry-seconds" value="30"/>
+  <param name="ping" value="$${pbx_sip_ping_seconds}"/>
+  <param name="ping-max" value="3"/>
+  <param name="caller-id-in-from" value="true"/>
+  <variables>
+    <variable name="absolute_codec_string" value="PCMA,PCMU,G722" direction="outbound"/>
+    <variable name="rtp_secure_media" value="$${pbx_srtp_mode}" direction="outbound"/>
+  </variables>
+</gateway>

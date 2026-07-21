@@ -1,0 +1,232 @@
+name: ai-voice-gateway
+
+x-app-environment: &app-environment
+  NODE_ENV: ${NODE_ENV:-development}
+  DATABASE_URL: postgres://${POSTGRES_USER:-voice_gateway}:${POSTGRES_PASSWORD:-dev-postgres-password}@postgres:5432/${POSTGRES_DB:-voice_gateway}
+  REDIS_URL: redis://redis:6379/0
+  INTERNAL_AUTH_MODE: ${INTERNAL_AUTH_MODE:-either}
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-only-internal-service-token-change-me}
+  INTERNAL_HMAC_KEY: ${INTERNAL_HMAC_KEY:-dev-only-hmac-signing-key-change-me-now}
+  ADMIN_API_KEY: ${ADMIN_API_KEY:-dev-only-admin-api-key-change-me}
+  ROUTING_API_KEY: ${ROUTING_API_KEY:-dev-only-routing-api-key-change-me}
+  ROUTING_API_KEYS_JSON: ${ROUTING_API_KEYS_JSON:-{}}
+  CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA}
+  ROUTE_TOKEN_TTL_SECONDS: ${ROUTE_TOKEN_TTL_SECONDS:-60}
+  ROUTE_TOKEN_USED_TTL_SECONDS: ${ROUTE_TOKEN_USED_TTL_SECONDS:-3600}
+  MAX_FALLBACK_ATTEMPTS: ${MAX_FALLBACK_ATTEMPTS:-4}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-voice_gateway}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-postgres-password}
+      POSTGRES_DB: ${POSTGRES_DB:-voice_gateway}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [control]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.5-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--save', '60', '1']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [control]
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+    command: ['sh', '-c', 'node dist/scripts/migrate.js && node dist/scripts/seed.js']
+    environment: *app-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [control]
+    restart: 'no'
+
+  mock-pbx:
+    build:
+      context: ./sip/mock-pbx
+    environment:
+      MOCK_PBX_SIP_PORT: 5060
+      MOCK_PBX_EXTERNAL_SIP_IP: ${MOCK_PBX_EXTERNAL_SIP_IP:-auto}
+      MOCK_PBX_EXTERNAL_RTP_IP: ${MOCK_PBX_EXTERNAL_RTP_IP:-auto}
+      MOCK_PBX_DELAY_MS: ${MOCK_PBX_DELAY_MS:-5000}
+      MOCK_PBX_NO_ANSWER_MS: ${MOCK_PBX_NO_ANSWER_MS:-30000}
+    ports:
+      - '${MOCK_PBX_HOST_PORT:-5070}:5060/udp'
+      - '${MOCK_PBX_HOST_PORT:-5070}:5060/tcp'
+      - '16485-16585:16485-16585/udp'
+    networks: [sip]
+    restart: unless-stopped
+
+  freeswitch:
+    build:
+      context: ./sip/freeswitch
+    environment:
+      FREESWITCH_ESL_PASSWORD: ${FREESWITCH_ESL_PASSWORD:-dev-only-esl-password}
+      SIP_DOMAIN: ${SIP_DOMAIN:-voice-gateway.local}
+      SIP_PORT: 5060
+      SIP_TLS_PORT: 5061
+      SIP_TLS_ENABLED: ${SIP_TLS_ENABLED:-false}
+      SIP_TLS_VERIFY_POLICY: ${SIP_TLS_VERIFY_POLICY:-none}
+      SIP_TLS_VERSION: ${SIP_TLS_VERSION:-tlsv1.2}
+      EXTERNAL_SIP_IP: ${EXTERNAL_SIP_IP:-auto}
+      EXTERNAL_RTP_IP: ${EXTERNAL_RTP_IP:-auto}
+      CARRIER_SIP_CIDR: ${CARRIER_SIP_CIDR:-127.0.0.1/32}
+      ELEVENLABS_SIP_CIDR: ${ELEVENLABS_SIP_CIDR:-127.0.0.1/32}
+      ELEVENLABS_SIP_HOST: ${ELEVENLABS_SIP_HOST:-mock-pbx}
+      ELEVENLABS_SIP_PORT: ${ELEVENLABS_SIP_PORT:-5060}
+      ELEVENLABS_SIP_USERNAME: ${ELEVENLABS_SIP_USERNAME:-unused}
+      ELEVENLABS_SIP_PASSWORD: ${ELEVENLABS_SIP_PASSWORD:-unused}
+      ELEVENLABS_SIP_REGISTER: ${ELEVENLABS_SIP_REGISTER:-false}
+      ELEVENLABS_SIP_TRANSPORT: ${ELEVENLABS_SIP_TRANSPORT:-udp}
+      ELEVENLABS_SRTP_MODE: ${ELEVENLABS_SRTP_MODE:-forbidden}
+      ELEVENLABS_SIP_TARGET: ${ELEVENLABS_SIP_TARGET:-201}
+      PBX_SIP_HOST: ${PBX_SIP_HOST:-mock-pbx}
+      PBX_SIP_PORT: ${PBX_SIP_PORT:-5060}
+      PBX_SIP_USERNAME: ${PBX_SIP_USERNAME:-unused}
+      PBX_SIP_PASSWORD: ${PBX_SIP_PASSWORD:-unused}
+      PBX_SIP_REGISTER: ${PBX_SIP_REGISTER:-false}
+      PBX_SIP_TRANSPORT: ${PBX_SIP_TRANSPORT:-udp}
+      PBX_SRTP_MODE: ${PBX_SRTP_MODE:-forbidden}
+      PBX_CALLER_ID_TYPE: ${PBX_CALLER_ID_TYPE:-pid}
+      CARRIER_SRTP_MODE: ${CARRIER_SRTP_MODE:-optional}
+      DEMO_DID_REGEX: ${DEMO_DID_REGEX:-^\+?390212345678$}
+      AI_ANSWER_TIMEOUT_SECONDS: ${AI_ANSWER_TIMEOUT_SECONDS:-30}
+      PBX_ANSWER_TIMEOUT_SECONDS: ${PBX_ANSWER_TIMEOUT_SECONDS:-20}
+    depends_on:
+      mock-pbx:
+        condition: service_healthy
+    ports:
+      - '${SIP_PORT:-5060}:5060/udp'
+      - '${SIP_PORT:-5060}:5060/tcp'
+      - '${SIP_TLS_PORT:-5061}:5061/tcp'
+      - '16384-16484:16384-16484/udp'
+    networks: [control, sip]
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+    command: ['node', 'dist/apps/api/src/server.js']
+    environment:
+      <<: *app-environment
+      API_HOST: 0.0.0.0
+      API_PORT: 3000
+      WORKER_HEALTH_URL: http://worker:3001/ready
+      FREESWITCH_ESL_HOST: freeswitch
+      FREESWITCH_ESL_PORT: 8021
+      FREESWITCH_ESL_PASSWORD: ${FREESWITCH_ESL_PASSWORD:-dev-only-esl-password}
+      METRICS_ENABLED: ${METRICS_ENABLED:-true}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - '${API_PORT:-3000}:3000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [control]
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+    command: ['node', 'dist/apps/worker/src/server.js']
+    environment:
+      <<: *app-environment
+      WORKER_HOST: 0.0.0.0
+      WORKER_PORT: 3001
+      API_INTERNAL_URL: http://api:3000
+      FREESWITCH_ESL_HOST: freeswitch
+      FREESWITCH_ESL_PORT: 8021
+      FREESWITCH_ESL_PASSWORD: ${FREESWITCH_ESL_PASSWORD:-dev-only-esl-password}
+      PBX_GATEWAY_DEFAULT: pbx
+      ELEVENLABS_GATEWAY_NAME: ${ELEVENLABS_GATEWAY_NAME:-elevenlabs}
+      WATCHED_HEADER_TOKEN_TTL_MS: ${WATCHED_HEADER_TOKEN_TTL_MS:-10000}
+    depends_on:
+      api:
+        condition: service_healthy
+      freeswitch:
+        condition: service_healthy
+    ports:
+      - '${WORKER_PORT:-3001}:3001'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [control]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.4.2
+    profiles: [observability]
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.path=/prometheus']
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - '${PROMETHEUS_PORT:-9090}:9090'
+    networks: [control]
+
+  grafana:
+    image: grafana/grafana:12.0.2
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-dev-grafana-password}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - '${GRAFANA_PORT:-3002}:3000'
+    depends_on: [prometheus]
+    networks: [control]
+
+networks:
+  # Development network. A production override must make this internal and
+  # expose only the reverse proxy/metrics paths that are explicitly required.
+  control: {}
+  sip: {}
+
+volumes:
+  postgres-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:

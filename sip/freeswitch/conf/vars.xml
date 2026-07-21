@@ -1,0 +1,45 @@
+<include>
+  <!-- Runtime values come from the container environment. The entrypoint
+       rejects XML metacharacters before FreeSWITCH expands these values. -->
+  <X-PRE-PROCESS cmd="env-set" data="esl_password=$FREESWITCH_ESL_PASSWORD"/>
+  <X-PRE-PROCESS cmd="env-set" data="domain=$SIP_DOMAIN"/>
+  <X-PRE-PROCESS cmd="env-set" data="handoff_sip_domain_regex=$HANDOFF_SIP_DOMAIN_REGEX"/>
+  <X-PRE-PROCESS cmd="env-set" data="sip_port=$SIP_PORT"/>
+  <X-PRE-PROCESS cmd="env-set" data="sip_tls_port=$SIP_TLS_PORT"/>
+  <X-PRE-PROCESS cmd="env-set" data="sip_tls_enabled=$SIP_TLS_ENABLED"/>
+  <X-PRE-PROCESS cmd="env-set" data="sip_tls_verify_policy=$SIP_TLS_VERIFY_POLICY"/>
+  <X-PRE-PROCESS cmd="env-set" data="sip_tls_version=$SIP_TLS_VERSION"/>
+  <X-PRE-PROCESS cmd="env-set" data="external_sip_ip=$EXTERNAL_SIP_IP"/>
+  <X-PRE-PROCESS cmd="env-set" data="external_rtp_ip=$EXTERNAL_RTP_IP"/>
+  <X-PRE-PROCESS cmd="env-set" data="carrier_sip_cidr=$CARRIER_SIP_CIDR"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_cidr=$ELEVENLABS_SIP_CIDR"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_host=$ELEVENLABS_SIP_HOST"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_port=$ELEVENLABS_SIP_PORT"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_username=$ELEVENLABS_SIP_USERNAME"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_password=$ELEVENLABS_SIP_PASSWORD"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_register=$ELEVENLABS_SIP_REGISTER"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_transport=$ELEVENLABS_SIP_TRANSPORT"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_ping_seconds=$ELEVENLABS_SIP_PING_SECONDS"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_srtp_mode=$ELEVENLABS_SRTP_MODE"/>
+  <X-PRE-PROCESS cmd="env-set" data="elevenlabs_sip_target=$ELEVENLABS_SIP_TARGET"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_sip_host=$PBX_SIP_HOST"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_sip_port=$PBX_SIP_PORT"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_sip_username=$PBX_SIP_USERNAME"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_sip_password=$PBX_SIP_PASSWORD"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_sip_register=$PBX_SIP_REGISTER"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_sip_transport=$PBX_SIP_TRANSPORT"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_sip_ping_seconds=$PBX_SIP_PING_SECONDS"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_srtp_mode=$PBX_SRTP_MODE"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_caller_id_type=$PBX_CALLER_ID_TYPE"/>
+  <X-PRE-PROCESS cmd="env-set" data="carrier_srtp_mode=$CARRIER_SRTP_MODE"/>
+  <X-PRE-PROCESS cmd="env-set" data="demo_did_regex=$DEMO_DID_REGEX"/>
+  <X-PRE-PROCESS cmd="env-set" data="ai_answer_timeout=$AI_ANSWER_TIMEOUT_SECONDS"/>
+  <X-PRE-PROCESS cmd="env-set" data="pbx_answer_timeout=$PBX_ANSWER_TIMEOUT_SECONDS"/>
+
+  <X-PRE-PROCESS cmd="set" data="global_codec_prefs=PCMA,PCMU,G722"/>
+  <X-PRE-PROCESS cmd="set" data="outbound_codec_prefs=PCMA,PCMU,G722"/>
+  <X-PRE-PROCESS cmd="set" data="rtp_start_port=16384"/>
+  <X-PRE-PROCESS cmd="set" data="rtp_end_port=16484"/>
+  <X-PRE-PROCESS cmd="set" data="hold_music=tone_stream://%(2000,4000,440,480)"/>
+  <X-PRE-PROCESS cmd="set" data="us_ring=tone_stream://%(2000,4000,440,480)"/>
+</include>

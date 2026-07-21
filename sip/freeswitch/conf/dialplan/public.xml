@@ -1,0 +1,137 @@
+<include>
+  <context name="transfer_handler">
+    <!-- REFER is intentionally accepted only at a fixed user and SIP domain. The opaque token
+         is never interpolated into a dial string. The ESL controller consumes
+         and validates it with the internal API before it may originate a PBX
+         leg. See sip/README.md for the REFER interoperability caveat. -->
+    <extension name="controlled-handoff-header">
+      <condition field="destination_number" expression="^handoff$"/>
+      <condition field="${sip_refer_to}" expression="(?i)^(?:&lt;sip:handoff@$${handoff_sip_domain_regex}&gt;|sip:handoff@$${handoff_sip_domain_regex})$"/>
+      <condition field="${sip_h_X-Route-Token}" expression="^([A-Za-z0-9_-]{43})$">
+        <action application="log" data="NOTICE controlled handoff accepted through dedicated header for channel ${uuid}"/>
+        <action application="set" data="handoff_requested=true"/>
+        <action application="set" data="route_token=$1"/>
+        <action application="set" data="transfer_source_uuid=${uuid}"/>
+        <action application="set" data="park_after_bridge=true"/>
+        <action application="set" data="park_timeout=75:NORMAL_TEMPORARY_FAILURE"/>
+        <action application="set" data="transfer_ringback=$${us_ring}"/>
+        <action application="park"/>
+      </condition>
+    </extension>
+
+    <!-- FreeSWITCH 1.10.12 does not copy unknown headers from a normal blind
+         REFER to the transferred peer channel. As a locally tested fallback,
+         mod_sofia exposes a strictly parsed Refer-To URI parameter on that
+         channel as sip_h_X-FS-Refer-Params. The target user/host stay fixed. -->
+    <extension name="controlled-handoff-uri-parameter">
+      <condition field="destination_number" expression="^handoff$"/>
+      <condition field="${sip_refer_to}" expression="(?i)^(?:&lt;sip:handoff@$${handoff_sip_domain_regex};x-route-token=[A-Za-z0-9_-]{43}&gt;|sip:handoff@$${handoff_sip_domain_regex};x-route-token=[A-Za-z0-9_-]{43})$"/>
+      <condition field="${sip_h_X-FS-Refer-Params}" expression="^x-route-token=([A-Za-z0-9_-]{43})$">
+        <action application="log" data="NOTICE controlled handoff accepted through fixed Refer-To parameter for channel ${uuid}"/>
+        <action application="set" data="handoff_requested=true"/>
+        <action application="set" data="route_token=$1"/>
+        <action application="set" data="transfer_source_uuid=${uuid}"/>
+        <action application="set" data="park_after_bridge=true"/>
+        <action application="set" data="park_timeout=75:NORMAL_TEMPORARY_FAILURE"/>
+        <action application="set" data="transfer_ringback=$${us_ring}"/>
+        <action application="park"/>
+      </condition>
+    </extension>
+
+    <!-- Header-only REFER path. The watched-header event is emitted before
+         this transfer and carries the A-leg UUID. The worker must atomically
+         consume its short-lived cache entry; no cached token means rejection.
+         An empty URI-parameter set prevents malformed/extra parameters from
+         silently falling through to this compatibility path. -->
+    <extension name="controlled-handoff-watched-header">
+      <condition field="destination_number" expression="^handoff$"/>
+      <condition field="${allow_watched_handoff}" expression="^true$"/>
+      <condition field="${sip_refer_to}" expression="(?i)^(?:&lt;sip:handoff@$${handoff_sip_domain_regex}&gt;|sip:handoff@$${handoff_sip_domain_regex})$"/>
+      <condition field="${sip_h_X-FS-Refer-Params}" expression="^$">
+        <action application="log" data="NOTICE controlled handoff awaiting watched-header authorization for channel ${uuid}"/>
+        <action application="set" data="handoff_requested=true"/>
+        <action application="set" data="handoff_token_source=watched_header"/>
+        <action application="set" data="transfer_source_uuid=${uuid}"/>
+        <action application="set" data="park_after_bridge=true"/>
+        <action application="set" data="park_timeout=75:NORMAL_TEMPORARY_FAILURE"/>
+        <action application="set" data="transfer_ringback=$${us_ring}"/>
+        <action application="park"/>
+      </condition>
+    </extension>
+
+    <extension name="reject-other-refer-targets">
+      <condition field="destination_number" expression="^.*$">
+        <action application="log" data="WARNING controlled handoff rejected: target or token header invalid"/>
+        <action application="respond" data="403 REFER target not authorized"/>
+        <action application="hangup" data="CALL_REJECTED"/>
+      </condition>
+    </extension>
+  </context>
+
+  <context name="public">
+
+    <extension name="reject-untrusted-handoff">
+      <condition field="destination_number" expression="^handoff$">
+        <action application="respond" data="403 Invalid or missing route authorization"/>
+        <action application="hangup" data="CALL_REJECTED"/>
+      </condition>
+    </extension>
+
+    <extension name="incoming-demo-did">
+      <condition field="destination_number" expression="$${demo_did_regex}"/>
+      <condition field="${caller_id_number}" expression="^(anonymous|unknown|unavailable|\\+?[0-9]{1,20})$">
+        <action application="set" data="call_id=${uuid}"/>
+        <action application="set" data="correlation_id=${uuid}"/>
+        <action application="set" data="tenant_id=azienda-demo"/>
+        <action application="set" data="called_number=${destination_number}"/>
+        <action application="set" data="origin_trunk=carrier_demo"/>
+        <action application="set" data="call_state=RECEIVED"/>
+        <!-- FreeSWITCH media_*_timeout channel variables are milliseconds. -->
+        <action application="set" data="media_timeout=300000"/>
+        <action application="set" data="media_hold_timeout=1800000"/>
+        <action application="set" data="rtp_secure_media_inbound=$${carrier_srtp_mode}"/>
+        <action application="set" data="sip_copy_custom_headers=false"/>
+        <!-- This A-leg guard exists only after the provisioned inbound DID and
+             caller checks. The header-only handoff path requires it. -->
+        <action application="set" data="allow_watched_handoff=true"/>
+        <action application="export" data="nolocal:sip_h_X-CALL-ID=${call_id}"/>
+        <action application="export" data="nolocal:sip_h_X-CALLER-ID=${caller_id_number}"/>
+        <action application="export" data="nolocal:sip_h_X-TENANT-ID=${tenant_id}"/>
+        <action application="export" data="nolocal:sip_h_X-CORRELATION-ID=${correlation_id}"/>
+        <action application="export" data="nolocal:call_id=${call_id}"/>
+        <action application="export" data="nolocal:tenant_id=${tenant_id}"/>
+        <action application="export" data="nolocal:correlation_id=${correlation_id}"/>
+        <action application="export" data="force_transfer_context=transfer_handler"/>
+        <action application="set" data="effective_caller_id_name=AI Voice Gateway"/>
+        <action application="set" data="effective_caller_id_number=${caller_id_number}"/>
+        <action application="set" data="origination_caller_id_number=${caller_id_number}"/>
+        <action application="set" data="bridge_answer_timeout=$${ai_answer_timeout}"/>
+        <action application="set" data="originate_timeout=$${ai_answer_timeout}"/>
+        <action application="set" data="hangup_after_bridge=true"/>
+        <action application="set" data="continue_on_fail=true"/>
+        <action application="set" data="call_state=AI_DIALING"/>
+        <!-- The per-leg variable is present before Sofia CS_INIT. It emits a
+             narrow ESL CUSTOM event for the header without copying its value
+             into any dial string. -->
+        <action application="bridge" data="[sip_watch_headers=X-Route-Token]sofia/gateway/elevenlabs/$${elevenlabs_sip_target}"/>
+        <action application="hangup" data="${bridge_hangup_cause}"/>
+      </condition>
+    </extension>
+
+    <extension name="reject-invalid-caller-id">
+      <condition field="destination_number" expression="$${demo_did_regex}">
+        <action application="respond" data="403 Invalid caller identity"/>
+        <action application="hangup" data="CALL_REJECTED"/>
+      </condition>
+    </extension>
+
+    <!-- Unknown Request-URIs never become dial strings. This is the final toll
+         fraud boundary in addition to source ACLs and backend authorization. -->
+    <extension name="reject-unknown-destination">
+      <condition field="destination_number" expression="^.*$">
+        <action application="respond" data="404 Destination not provisioned"/>
+        <action application="hangup" data="UNALLOCATED_NUMBER"/>
+      </condition>
+    </extension>
+  </context>
+</include>

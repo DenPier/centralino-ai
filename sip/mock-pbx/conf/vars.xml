@@ -1,0 +1,12 @@
+<include>
+  <X-PRE-PROCESS cmd="env-set" data="mock_esl_password=$MOCK_PBX_ESL_PASSWORD"/>
+  <X-PRE-PROCESS cmd="env-set" data="mock_sip_port=$MOCK_PBX_SIP_PORT"/>
+  <X-PRE-PROCESS cmd="env-set" data="mock_external_sip_ip=$MOCK_PBX_EXTERNAL_SIP_IP"/>
+  <X-PRE-PROCESS cmd="env-set" data="mock_external_rtp_ip=$MOCK_PBX_EXTERNAL_RTP_IP"/>
+  <X-PRE-PROCESS cmd="env-set" data="mock_delay_ms=$MOCK_PBX_DELAY_MS"/>
+  <X-PRE-PROCESS cmd="env-set" data="mock_no_answer_ms=$MOCK_PBX_NO_ANSWER_MS"/>
+  <X-PRE-PROCESS cmd="set" data="domain=mock-pbx.local"/>
+  <X-PRE-PROCESS cmd="set" data="global_codec_prefs=PCMA,PCMU,G722"/>
+  <X-PRE-PROCESS cmd="set" data="rtp_start_port=16485"/>
+  <X-PRE-PROCESS cmd="set" data="rtp_end_port=16585"/>
+</include>

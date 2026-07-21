@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+*.log
+*.pcap
+.DS_Store
+.idea/
+.vscode/
+data/
+secrets/
+grafana-data/
+prometheus-data/

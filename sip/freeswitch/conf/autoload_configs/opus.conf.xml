@@ -1,0 +1,7 @@
+<configuration name="opus.conf">
+  <settings>
+    <param name="use-vbr" value="1"/>
+    <param name="use-dtx" value="0"/>
+    <param name="complexity" value="5"/>
+  </settings>
+</configuration>
